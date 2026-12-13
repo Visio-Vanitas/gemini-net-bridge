@@ -1,0 +1,40 @@
+{
+  "queue_dir": "/tmp/gemini_bridge",
+  "extra_queues": [],
+  "workers": 6,
+  "poll_interval_ms": 100,
+  "default_timeout_sec": 120,
+  "max_timeout_sec": 600,
+  "default_cache_ttl_sec": 300,
+  "allow_http_wildcard": false,
+  "allowed_http_hosts": [
+    "github.com",
+    "api.github.com",
+    "raw.githubusercontent.com",
+    "objects.githubusercontent.com",
+    "codeload.github.com",
+    "arxiv.org",
+    "export.arxiv.org",
+    "pypi.org",
+    "files.pythonhosted.org",
+    "proxy.golang.org"
+  ],
+  "allow_any_ssh_host": true,
+  "allowed_ssh_hosts": [],
+  "default_ssh_host": "",
+  "allow_git_wildcard": false,
+  "allowed_git_hosts": [
+    "github.com",
+    "gitlab.com",
+    "bitbucket.org",
+    "codeberg.org",
+    "gitee.com",
+    "huggingface.co"
+  ],
+  "allowed_base_dirs": [
+    "~",
+    "/tmp",
+    "/private/tmp",
+    "/Volumes"
+  ]
+}

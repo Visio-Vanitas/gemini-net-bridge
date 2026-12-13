@@ -1,0 +1,5 @@
+bin/
+/gemini-bridge
+config.json
+*.log
+.DS_Store
