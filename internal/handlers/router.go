@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"gemini-net-bridge/internal/agents"
 	"gemini-net-bridge/internal/config"
 	"gemini-net-bridge/internal/protocol"
 )
@@ -19,12 +20,14 @@ type HandlerFunc func(ctx context.Context, req *protocol.Request) *protocol.Resp
 
 type Router struct {
 	cfg      *config.Config
+	runner   *agents.Runner
 	handlers map[string]HandlerFunc
 }
 
 func NewRouter(cfg *config.Config) *Router {
 	r := &Router{
 		cfg:      cfg,
+		runner:   agents.NewRunner(cfg),
 		handlers: make(map[string]HandlerFunc),
 	}
 
@@ -34,11 +37,18 @@ func NewRouter(cfg *config.Config) *Router {
 	r.handlers["ssh_upload"] = r.handleSSHUpload
 	r.handlers["git_clone"] = r.handleGitClone
 	r.handlers["git_pull"] = r.handleGitPull
+	r.handlers["git_push"] = r.handleGitPush
 	r.handlers["git_fetch"] = r.handleGitFetch
 	r.handlers["git_status"] = r.handleGitStatus
 	r.handlers["git_ls_remote"] = r.handleGitLsRemote
 	r.handlers["http_request"] = r.handleHTTPRequest
 	r.handlers["gh_cli"] = r.handleGHCLI
+	r.handlers["agent_list"] = r.handleAgentList
+	r.handlers["agent_run"] = r.handleAgentRun
+	r.handlers["agent_poll"] = r.handleAgentPoll
+	r.handlers["bus_send"] = r.handleBusSend
+	r.handlers["bus_recv"] = r.handleBusRecv
+	r.handlers["bus_reply"] = r.handleBusReply
 
 	return r
 }

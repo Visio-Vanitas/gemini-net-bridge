@@ -85,6 +85,41 @@ func (r *Router) handleGitPull(ctx context.Context, req *protocol.Request) *prot
 	return cmdResult(req.Action, out, errOut, code, timedOut, map[string]any{"repo_dir": repoDir})
 }
 
+func (r *Router) handleGitPush(ctx context.Context, req *protocol.Request) *protocol.Response {
+	repoDir, err := r.existingRepoDir(req)
+	if err != nil {
+		return denied(req.Action, err.Error())
+	}
+
+	remote := strings.TrimSpace(req.String("remote", "origin"))
+	if remote == "" || strings.HasPrefix(remote, "-") {
+		return denied(req.Action, "invalid remote")
+	}
+
+	remoteURL, _, uCode, _ := execBinary(ctx, "git", []string{"remote", "get-url", remote}, execOpts{Dir: repoDir, Env: gitBatchEnv})
+	if uCode != 0 {
+		return failed(req.Action, "unable to resolve git remote URL for "+remote)
+	}
+	if err := r.cfg.ValidateGitURL(strings.TrimSpace(remoteURL)); err != nil {
+		return denied(req.Action, err.Error())
+	}
+
+	args := []string{"push"}
+	if req.Bool("set_upstream", false) {
+		args = append(args, "-u")
+	}
+	args = append(args, remote)
+	if branch := strings.TrimSpace(req.String("branch", "")); branch != "" {
+		if strings.HasPrefix(branch, "-") {
+			return denied(req.Action, "invalid branch")
+		}
+		args = append(args, branch)
+	}
+
+	out, errOut, code, timedOut := execBinary(ctx, "git", args, execOpts{Dir: repoDir, Env: gitBatchEnv})
+	return cmdResult(req.Action, out, errOut, code, timedOut, map[string]any{"repo_dir": repoDir, "remote": remote})
+}
+
 func (r *Router) handleGitFetch(ctx context.Context, req *protocol.Request) *protocol.Response {
 	repoDir, err := r.existingRepoDir(req)
 	if err != nil {

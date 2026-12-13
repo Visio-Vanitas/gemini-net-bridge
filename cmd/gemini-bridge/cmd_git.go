@@ -63,6 +63,15 @@ func runGit(args []string) int {
 		if *branch != "" {
 			params["branch"] = *branch
 		}
+	case "push":
+		action = "git_push"
+		params["repo_dir"] = *repoDir
+		if *remote != "" {
+			params["remote"] = *remote
+		}
+		if *branch != "" {
+			params["branch"] = *branch
+		}
 	case "fetch":
 		action = "git_fetch"
 		params["repo_dir"] = *repoDir

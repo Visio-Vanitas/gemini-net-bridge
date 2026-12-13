@@ -31,6 +31,12 @@ func main() {
 		os.Exit(runDaemon(args))
 	case "status":
 		os.Exit(runStatus(args))
+	case "agent":
+		os.Exit(runAgent(args))
+	case "bus":
+		os.Exit(runBus(args))
+	case "mcp":
+		os.Exit(runMCP(args))
 	case "ssh":
 		os.Exit(runSSH(args))
 	case "git":
@@ -58,6 +64,9 @@ func printUsage() {
 Usage:
   gemini-bridge daemon [--config PATH] [--queue DIR] [--workers N]
   gemini-bridge status [--queue DIR] [--json]
+  gemini-bridge agent  <list|run|poll> [flags]
+  gemini-bridge bus    <send|recv|reply|status> [flags]
+  gemini-bridge mcp    [--queue DIR] [--agent NAME]
   gemini-bridge ssh    <exec|probe|upload> [flags]
   gemini-bridge git    <clone|pull|fetch|status|ls-remote> [flags]
   gemini-bridge http   --url URL [--method GET] [--header K:V] [--body STR] [--out FILE]

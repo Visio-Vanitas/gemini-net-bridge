@@ -4,7 +4,7 @@
   "workers": 6,
   "poll_interval_ms": 100,
   "default_timeout_sec": 120,
-  "max_timeout_sec": 600,
+  "max_timeout_sec": 900,
   "default_cache_ttl_sec": 300,
   "allow_http_wildcard": false,
   "allowed_http_hosts": [
@@ -36,5 +36,13 @@
     "/tmp",
     "/private/tmp",
     "/Volumes"
-  ]
+  ],
+  "allowed_agents": [
+    "codex",
+    "gemini",
+    "claude",
+    "agy"
+  ],
+  "max_agent_depth": 2,
+  "agent_profiles": {}
 }

@@ -13,22 +13,35 @@ import (
 	"gemini-net-bridge/internal/protocol"
 )
 
+type AgentProfile struct {
+	Binary     string            `json:"binary"`
+	Args       []string          `json:"args,omitempty"`
+	WriteArgs  []string          `json:"write_args,omitempty"`
+	ModelFlag  string            `json:"model_flag,omitempty"`
+	CwdFlag    string            `json:"cwd_flag,omitempty"`
+	PromptMode string            `json:"prompt_mode,omitempty"` // "arg" (default) or "stdin"
+	Env        map[string]string `json:"env,omitempty"`
+}
+
 type Config struct {
-	QueueDir           string   `json:"queue_dir"`
-	ExtraQueues        []string `json:"extra_queues,omitempty"`
-	Workers            int      `json:"workers"`
-	PollIntervalMs     int      `json:"poll_interval_ms"`
-	DefaultTimeoutSec  int      `json:"default_timeout_sec"`
-	MaxTimeoutSec      int      `json:"max_timeout_sec"`
-	DefaultCacheTTLSec int      `json:"default_cache_ttl_sec"`
-	AllowedHTTPHosts   []string `json:"allowed_http_hosts"`
-	AllowHTTPWildcard  bool     `json:"allow_http_wildcard"`
-	AllowedSSHHosts    []string `json:"allowed_ssh_hosts"`
-	AllowAnySSHHost    bool     `json:"allow_any_ssh_host"`
-	DefaultSSHHost     string   `json:"default_ssh_host,omitempty"`
-	AllowedGitHosts    []string `json:"allowed_git_hosts"`
-	AllowGitWildcard   bool     `json:"allow_git_wildcard"`
-	AllowedBaseDirs    []string `json:"allowed_base_dirs"`
+	QueueDir           string                  `json:"queue_dir"`
+	ExtraQueues        []string                `json:"extra_queues,omitempty"`
+	Workers            int                     `json:"workers"`
+	PollIntervalMs     int                     `json:"poll_interval_ms"`
+	DefaultTimeoutSec  int                     `json:"default_timeout_sec"`
+	MaxTimeoutSec      int                     `json:"max_timeout_sec"`
+	DefaultCacheTTLSec int                     `json:"default_cache_ttl_sec"`
+	AllowedHTTPHosts   []string                `json:"allowed_http_hosts"`
+	AllowHTTPWildcard  bool                    `json:"allow_http_wildcard"`
+	AllowedSSHHosts    []string                `json:"allowed_ssh_hosts"`
+	AllowAnySSHHost    bool                    `json:"allow_any_ssh_host"`
+	DefaultSSHHost     string                  `json:"default_ssh_host,omitempty"`
+	AllowedGitHosts    []string                `json:"allowed_git_hosts"`
+	AllowGitWildcard   bool                    `json:"allow_git_wildcard"`
+	AllowedBaseDirs    []string                `json:"allowed_base_dirs"`
+	AllowedAgents      []string                `json:"allowed_agents"`
+	MaxAgentDepth      int                     `json:"max_agent_depth"`
+	AgentProfiles      map[string]AgentProfile `json:"agent_profiles,omitempty"`
 
 	LegacyAllowedGitBaseDirs []string `json:"allowed_git_base_dirs,omitempty"`
 	LoadedFrom               string   `json:"-"`
@@ -44,7 +57,7 @@ func Default() *Config {
 		Workers:            6,
 		PollIntervalMs:     100,
 		DefaultTimeoutSec:  120,
-		MaxTimeoutSec:      600,
+		MaxTimeoutSec:      900,
 		DefaultCacheTTLSec: 300,
 		AllowedHTTPHosts: []string{
 			"github.com",
@@ -68,6 +81,8 @@ func Default() *Config {
 			"huggingface.co",
 		},
 		AllowedBaseDirs: baseDirs,
+		AllowedAgents:   []string{"codex", "gemini", "claude", "agy"},
+		MaxAgentDepth:   2,
 	}
 }
 
@@ -122,6 +137,10 @@ func (c *Config) normalize() {
 	for i, q := range c.ExtraQueues {
 		c.ExtraQueues[i] = expandHome(q)
 	}
+	for name, prof := range c.AgentProfiles {
+		prof.Binary = expandHome(prof.Binary)
+		c.AgentProfiles[name] = prof
+	}
 
 	if c.Workers < 1 {
 		c.Workers = 4
@@ -133,7 +152,10 @@ func (c *Config) normalize() {
 		c.DefaultTimeoutSec = 120
 	}
 	if c.MaxTimeoutSec < c.DefaultTimeoutSec {
-		c.MaxTimeoutSec = 600
+		c.MaxTimeoutSec = 900
+	}
+	if c.MaxAgentDepth < 1 {
+		c.MaxAgentDepth = 2
 	}
 }
 
@@ -145,6 +167,20 @@ func (c *Config) EffectiveTimeout(requested int) int {
 		return c.MaxTimeoutSec
 	}
 	return requested
+}
+
+func (c *Config) IsAgentAllowed(name string) bool {
+	target := strings.ToLower(strings.TrimSpace(name))
+	if target == "" {
+		return false
+	}
+	for _, a := range c.AllowedAgents {
+		v := strings.ToLower(strings.TrimSpace(a))
+		if v == "*" || v == target {
+			return true
+		}
+	}
+	return false
 }
 
 func (c *Config) ValidateHTTPHost(rawURL string) (string, error) {
